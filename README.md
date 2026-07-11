@@ -1,66 +1,52 @@
-# ✈️ TripMate AI — A Multi-Agent Travel Planner with LangGraph
+# TripMate AI — A Multi-Agent Travel Planner
 
-An open-source AI travel planner that turns a natural-language trip request into a practical travel plan with flight suggestions, hotel ideas, and a day-by-day itinerary. The project uses a multi-agent workflow built with LangGraph, LangChain, and FastAPI.
+**Live demo:** https://tripmate-ai-a-multi-agent-travel-planner-hv33.onrender.com/
 
-## Why this project?
+TripMate AI takes a plain-English trip request — something like "plan a 5 day trip to Vietnam under $1000" — and turns it into an actual itinerary: flight options, hotel picks, and a day-by-day plan. It's built on a multi-agent setup using LangGraph, with FastAPI serving as the backend.
 
-Planning a trip usually means jumping between multiple websites, tools, and spreadsheets. This project brings that flow into one experience by combining:
+I started this because trip planning always turns into ten open tabs and a half-finished spreadsheet. The idea here was to let a set of coordinated agents do that legwork instead — one handles flights, one handles hotels, one puts together the itinerary, and a final agent stitches everything into a readable response.
 
-- a flight-search agent,
-- a hotel-research agent,
-- an itinerary-planning agent, and
-- a final response agent,
+## What it does
 
-all coordinated through a LangGraph workflow.
+- Looks up flights via AviationStack
+- Pulls hotel and destination info through Tavily search
+- Runs a LangGraph pipeline to coordinate the different agents
+- Builds out a structured day-by-day itinerary
+- Serves everything through a FastAPI backend with a basic web UI
+- Keeps conversation state in PostgreSQL, so context isn't lost between requests
+- Uses Groq for fast LLM inference
 
-## Features
-
-- ✈️ Flight research using AviationStack
-- 🏨 Hotel suggestions using Tavily search
-- 🧠 Multi-agent orchestration with LangGraph
-- 📝 Structured travel itinerary generation
-- 🌐 FastAPI backend with a simple web interface
-- 💾 Conversation state persistence using PostgreSQL
-- ⚡ LLM-powered responses with Groq
-
-## Tech Stack
+## Stack
 
 - Python 3.10+
 - FastAPI
-- Jinja2 + HTML/CSS/JavaScript frontend
-- LangGraph
-- LangChain
-- Groq LLMs
+- Jinja2, HTML/CSS/JS on the frontend
+- LangGraph + LangChain
+- Groq
 - PostgreSQL
 - Tavily API
 - AviationStack API
 
-## Project Structure
+## Project layout
 
 ```text
 .
-├── app.py                # FastAPI app entry point
-├── backend.py            # LangGraph travel workflow
-├── requirements.txt      # Python dependencies
-├── static/               # Static frontend assets
-├── templates/            # HTML templates
-└── tools/                # Flight and web search integrations
+├── app.py                # FastAPI entry point
+├── backend.py             # LangGraph workflow logic
+├── requirements.txt
+├── static/                # frontend assets
+├── templates/              # HTML templates
+└── tools/                 # flight + search integrations
 ```
 
-## Prerequisites
+## Running it locally
 
-Before running the project locally, make sure you have:
+You'll need:
+- Python 3.10+
+- A running PostgreSQL instance
+- API keys for Groq, Tavily, and AviationStack
 
-- Python 3.10 or newer installed
-- PostgreSQL running and accessible
-- API keys for:
-  - Groq
-  - Tavily
-  - AviationStack
-
-## Environment Variables
-
-Create a .env file in the project root with the following variables:
+Set up a `.env` file in the project root:
 
 ```env
 DATABASE_URL=postgresql://user:password@localhost:5432/travel_db
@@ -70,34 +56,23 @@ TAVILY_API_KEY=your_tavily_api_key
 DEFAULT_ORIGIN_IATA=DAC
 ```
 
-## Installation
+Then:
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate   # On Windows: .venv\Scripts\activate
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-```
-
-## Running the App
-
-Start the FastAPI server:
-
-```bash
 python app.py
 ```
 
-Then open your browser at:
+The app will be running at `http://127.0.0.1:8000/`.
 
-```text
-http://127.0.0.1:8000/
-```
+## API
 
-## API Endpoints
+- `GET /health` — basic health check
+- `POST /api/travel` — submit a travel request
 
-- GET /health - Health check
-- POST /api/travel - Submit a travel request
-
-Example request:
+Example:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/travel \
@@ -105,23 +80,18 @@ curl -X POST http://127.0.0.1:8000/api/travel \
   -d '{"message":"Plan a 3-day trip to Tokyo with a budget of $1200"}'
 ```
 
-## How the Workflow Works
+## How the pipeline works
 
-1. The user submits a travel request.
-2. The flight agent gathers flight-related information.
-3. The hotel agent searches for accommodation suggestions.
-4. The itinerary agent creates a practical travel plan.
-5. The final agent formats the result into a polished response.
+1. User sends a travel request.
+2. Flight agent pulls relevant flight info.
+3. Hotel agent searches for places to stay.
+4. Itinerary agent puts together the day-by-day plan.
+5. Final agent formats everything into one response.
 
 ## Contributing
 
-Contributions are welcome. If you want to improve the app, add new travel features, or fix issues:
+Open to PRs. Fork the repo, make a branch, do your thing, and open a pull request. If you're adding a new agent or tool, a quick note in the PR about what it does helps a lot with review.
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Open a pull request
+## Notes
 
-## Acknowledgments
-
-This project is built with the help of modern LLM tooling and travel APIs, and it is intended as a practical example of combining LangGraph agents with real-world applications.
+Built as a hands-on way to learn LangGraph's multi-agent patterns applied to something real rather than a toy example. Still rough around the edges in places — feedback and issues are welcome.
