@@ -6,8 +6,18 @@ TripMate AI takes a plain-English trip request — something like "plan a 5 day 
 
 I started this because trip planning always turns into ten open tabs and a half-finished spreadsheet. The idea here was to let a set of coordinated agents do that legwork instead — one handles flights, one handles hotels, one puts together the itinerary, and a final agent stitches everything into a readable response.
 
-## What it does
+## Architecture
 
+![TripMate AI multi-agent architecture](./architecture.png)
+
+Four agents run in sequence, each with its own tools, and share state through a `TravelState` object that also gets persisted to PostgreSQL for long-term memory:
+
+1. **Flight Agent** — searches flights and finds the best options (AviationStack, Tavily Search)
+2. **Hotel Agent** — searches hotels and compares options (Tavily Search, Google Places API)
+3. **Itinerary Agent** — builds a day-wise itinerary of places and activities (Tavily Search, Google Maps API)
+4. **Final Response Agent** — combines everything into the final response (Groq LLM / Llama 3, Tavily Search)
+
+## What it does
 - Looks up flights via AviationStack
 - Pulls hotel and destination info through Tavily search
 - Runs a LangGraph pipeline to coordinate the different agents
@@ -17,7 +27,6 @@ I started this because trip planning always turns into ten open tabs and a half-
 - Uses Groq for fast LLM inference
 
 ## Stack
-
 - Python 3.10+
 - FastAPI
 - Jinja2, HTML/CSS/JS on the frontend
@@ -28,7 +37,6 @@ I started this because trip planning always turns into ten open tabs and a half-
 - AviationStack API
 
 ## Project layout
-
 ```text
 .
 ├── app.py                # FastAPI entry point
@@ -40,14 +48,12 @@ I started this because trip planning always turns into ten open tabs and a half-
 ```
 
 ## Running it locally
-
 You'll need:
 - Python 3.10+
 - A running PostgreSQL instance
 - API keys for Groq, Tavily, and AviationStack
 
 Set up a `.env` file in the project root:
-
 ```env
 DATABASE_URL=postgresql://user:password@localhost:5432/travel_db
 GROQ_API_KEY=your_groq_api_key
@@ -57,7 +63,6 @@ DEFAULT_ORIGIN_IATA=DAC
 ```
 
 Then:
-
 ```bash
 python -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\activate
@@ -68,12 +73,10 @@ python app.py
 The app will be running at `http://127.0.0.1:8000/`.
 
 ## API
-
 - `GET /health` — basic health check
 - `POST /api/travel` — submit a travel request
 
 Example:
-
 ```bash
 curl -X POST http://127.0.0.1:8000/api/travel \
   -H "Content-Type: application/json" \
@@ -81,7 +84,6 @@ curl -X POST http://127.0.0.1:8000/api/travel \
 ```
 
 ## How the pipeline works
-
 1. User sends a travel request.
 2. Flight agent pulls relevant flight info.
 3. Hotel agent searches for places to stay.
@@ -89,9 +91,7 @@ curl -X POST http://127.0.0.1:8000/api/travel \
 5. Final agent formats everything into one response.
 
 ## Contributing
-
 Open to PRs. Fork the repo, make a branch, do your thing, and open a pull request. If you're adding a new agent or tool, a quick note in the PR about what it does helps a lot with review.
 
 ## Notes
-
 Built as a hands-on way to learn LangGraph's multi-agent patterns applied to something real rather than a toy example. Still rough around the edges in places — feedback and issues are welcome.
