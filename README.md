@@ -8,31 +8,36 @@ I started this because trip planning always turns into ten open tabs and a half-
 
 ## Architecture
 
-![TripMate AI multi-agent architecture](./architecture.png)
+```mermaid
+flowchart LR
+    U[Trip request] --> F["Flight agent<br/>AviationStack"]
+    F --> H["Hotel agent<br/>Tavily search"]
+    H --> I["Itinerary agent<br/>Groq LLM"]
+    I --> R["Final response agent<br/>Groq LLM"]
+    R --> O[Trip plan]
+```
 
-Four agents run in sequence, each with its own tools, and share state through a `TravelState` object that also gets persisted to PostgreSQL for long-term memory:
+Four agents run in sequence and share a `TravelState` object. LangGraph checkpoints the state to PostgreSQL.
 
-1. **Flight Agent** — searches flights and finds the best options (AviationStack, Tavily Search)
-2. **Hotel Agent** — searches hotels and compares options (Tavily Search, Google Places API)
-3. **Itinerary Agent** — builds a day-wise itinerary of places and activities (Tavily Search, Google Maps API)
-4. **Final Response Agent** — combines everything into the final response (Groq LLM / Llama 3, Tavily Search)
+1. **Flight Agent:** reads the route from the request and fetches flight status data from AviationStack
+2. **Hotel Agent:** searches for hotels with Tavily
+3. **Itinerary Agent:** writes a day-by-day plan with the LLM
+4. **Final Response Agent:** combines everything into one readable answer
 
 ## What it does
-- Looks up flights via AviationStack
-- Pulls hotel and destination info through Tavily search
-- Runs a LangGraph pipeline to coordinate the different agents
-- Builds out a structured day-by-day itinerary
-- Serves everything through a FastAPI backend with a basic web UI
-- Keeps conversation state in PostgreSQL, so context isn't lost between requests
-- Uses Groq for fast LLM inference
+- Looks up flight status data (not ticket prices) through AviationStack
+- Finds hotel suggestions through Tavily search
+- Builds a day-by-day itinerary with `openai/gpt-oss-120b` on Groq
+- Serves everything through a FastAPI backend with a web UI
+- Uses a PostgreSQL connection pool that checks connections before use, so it can recover after the database sleeps
 
 ## Stack
 - Python 3.10+
 - FastAPI
 - Jinja2, HTML/CSS/JS on the frontend
 - LangGraph + LangChain
-- Groq
-- PostgreSQL
+- Groq (`openai/gpt-oss-120b`)
+- PostgreSQL (hosted on Neon)
 - Tavily API
 - AviationStack API
 
@@ -50,17 +55,19 @@ Four agents run in sequence, each with its own tools, and share state through a 
 ## Running it locally
 You'll need:
 - Python 3.10+
-- A running PostgreSQL instance
+- A PostgreSQL database (a local one, or a hosted one such as Neon)
 - API keys for Groq, Tavily, and AviationStack
 
 Set up a `.env` file in the project root:
 ```env
-DATABASE_URL=postgresql://user:password@localhost:5432/travel_db
+DATABASE_URL=postgresql://user:password@host:5432/travel_db
 GROQ_API_KEY=your_groq_api_key
 AVIATIONSTACK_API_KEY=your_aviationstack_api_key
 TAVILY_API_KEY=your_tavily_api_key
-DEFAULT_ORIGIN_IATA=DAC
+DEFAULT_ORIGIN_IATA=DEL
 ```
+
+The app adds `sslmode=require` if the URL has no SSL mode. For a local database without SSL, add `?sslmode=disable`.
 
 Then:
 ```bash
