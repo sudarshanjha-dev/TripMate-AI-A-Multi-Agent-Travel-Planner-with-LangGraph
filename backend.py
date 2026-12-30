@@ -52,7 +52,7 @@ if not GROQ_API_KEY:
 # =========================
 
 llm = ChatGroq(
-    model="llama-3.3-70b-versatile",
+    model="openai/gpt-oss-120b",
     api_key=GROQ_API_KEY
 )
 
@@ -209,13 +209,17 @@ graph.add_edge("final_agent", END)
 # =========================
 DATABASE_URL = get_database_url()
 
-_conn = psycopg.connect(
+from psycopg_pool import ConnectionPool
+
+pool = ConnectionPool(
     DATABASE_URL,
-    autocommit=True,
-    row_factory=dict_row
+    min_size=1,
+    max_size=5,
+    kwargs={"autocommit": True, "row_factory": dict_row},
+    check=ConnectionPool.check_connection,
 )
 
-checkpointer = PostgresSaver(_conn)
+checkpointer = PostgresSaver(pool)
 checkpointer.setup()
 
 travel_graph = graph.compile(checkpointer=checkpointer)
